@@ -13,7 +13,7 @@ readable and hand-editable for years.
 ## Install
 
 ```
-/plugin marketplace add <repo-url-or-owner/repo>
+/plugin marketplace add occamsites/claude-plugin
 /plugin install occamsites@occamsites
 ```
 

@@ -1,0 +1,9 @@
+{
+  "name": "occamsites",
+  "version": "0.1.0",
+  "description": "Build clean, accessible, static HTML/CSS websites for small businesses — no frameworks, no build steps, hardened with security headers, ready for static hosting.",
+  "author": {
+    "name": "OccamSites",
+    "url": "https://occamsites.com"
+  }
+}

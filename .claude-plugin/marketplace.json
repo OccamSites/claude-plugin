@@ -1,0 +1,14 @@
+{
+  "name": "occamsites",
+  "owner": {
+    "name": "OccamSites",
+    "url": "https://occamsites.com"
+  },
+  "plugins": [
+    {
+      "name": "occamsites",
+      "source": "./",
+      "description": "Build clean, accessible, static HTML/CSS websites for small businesses — the OccamSites way."
+    }
+  ]
+}
