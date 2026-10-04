@@ -42,6 +42,7 @@ brand color (see Contrast, below).
 site/
 ├── index.html
 ├── about.html            (one file per nav page)
+├── 404.html              (REQUIRED — see below)
 ├── style.css             (single shared stylesheet)
 ├── favicon.svg           (simple SVG mark)
 ├── images/
@@ -65,6 +66,11 @@ Every page:
   <title>[Page] — [Business Name]</title>
   <meta name="description" content="...">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <!-- Fonts: prefer a system stack. If Google Fonts are needed, load non-blocking:
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=...&display=swap"> -->
+  <!-- If the hero is an image, preload it:  <link rel="preload" as="image" href="images/hero.jpg"> -->
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -83,11 +89,11 @@ Every page:
   <a href="/" class="nav-logo" aria-label="[Business] — home">
     <img src="logo.webp" alt="[Business Name]">
   </a>
-  <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-hidden="true">
+  <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-controls="nav-links">
   <label for="nav-toggle" class="nav-burger" aria-label="Toggle navigation menu">
     <span></span><span></span><span></span>
   </label>
-  <ul class="nav-links">
+  <ul class="nav-links" id="nav-links">
     <li><a href="/" aria-current="page">Home</a></li>
     <!-- ... one li per page ... -->
     <li class="nav-signup"><a href="[external]" target="_blank" rel="noopener noreferrer">Sign Up ↗</a></li>
@@ -96,6 +102,25 @@ Every page:
 ```
 
 Set `aria-current="page"` on the active link — it differs in every HTML file.
+
+**The mobile hamburger must be keyboard-operable.** The `#nav-toggle` checkbox is
+the control that opens the menu — never `display:none` or `aria-hidden` it, or
+keyboard/screen-reader users can't open it. On mobile, hide it visually but keep
+it focusable, and use `visibility` on the collapsed menu so its links leave the
+tab order:
+```css
+@media (max-width: 900px) {
+  .nav-burger { display: block; }
+  .nav-toggle { /* sr-only but focusable — NOT display:none */
+    display: block; position: absolute; width: 1px; height: 1px; margin: -1px;
+    padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%);
+  }
+  .nav-toggle:focus-visible + .nav-burger { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .nav-links { max-height: 0; overflow: hidden; visibility: hidden; transition: max-height .3s ease, visibility .3s; }
+  .nav-toggle:checked ~ .nav-links { max-height: 640px; visibility: visible; }
+}
+.nav-toggle { display: none; } /* desktop: inert, links show inline */
+```
 
 **Section landmarks:**
 
@@ -157,7 +182,6 @@ Every `style.css` includes these utilities:
 }
 
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
-:focus:not(:focus-visible) { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -168,9 +192,10 @@ Every `style.css` includes these utilities:
 }
 ```
 
-**Never define grids in inline `style=""` attributes** — inline styles can't be
-overridden by media queries, so the grid will not collapse on mobile. Always use
-classes:
+**No inline `style=""` attributes, anywhere.** Two reasons: inline styles can't be
+overridden by media queries (an inline grid will not collapse on mobile), and the
+Content-Security-Policy below has no `'unsafe-inline'`, so the browser ignores them
+anyway. Everything gets a class:
 
 ```css
 .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; }
@@ -196,6 +221,26 @@ for small text, links, and active nav items. When the nav/footer is dark, check
 contrast against the *dark* background too — a color that fails on white may pass
 on navy, and vice versa.
 
+**Form fields are UI components: their borders need 3:1.** This is the one most
+often missed. A soft `--border` like `rgba(0,0,0,0.09)` is fine for dividers but
+fails badly on inputs (about 1.5:1), so people can't see where to type. Give
+inputs, selects, textareas and outlined buttons their own token:
+
+```css
+--field: #857d75;   /* form-control edges: ~3.9:1 on an off-white page */
+input, select, textarea { border: 1px solid var(--field); }
+```
+
+**Keep the neutrals neutral.** Take the brand hue for the brand color and accents,
+not for every gray. Text, borders and surfaces tinted with a warm brand (browns,
+for example) read muddy, and can look purple-brown on some screens. Warm-neutral
+grays stay calm and keep contrast predictable.
+
+**Measure, don't eyeball.** Check every pairing you actually use: body and muted
+text on each background, link and button colors, field borders, the focus ring.
+If the site follows the visitor's light/dark preference, check both palettes; they
+fail in different places.
+
 ## The `_headers` file — locking the site down
 
 This is the security posture of the whole site, and it costs one small file.
@@ -203,24 +248,36 @@ Cloudflare Pages and Netlify both apply it natively:
 
 ```
 /*
-  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   X-Frame-Options: DENY
-  Content-Security-Policy: default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; img-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; base-uri 'self'; frame-ancestors 'none'
 ```
 
-What this buys, in plain terms: HTTPS is enforced for a year even on the first
-visit (`Strict-Transport-Security`), the site can never be framed for clickjacking
-(`X-Frame-Options` + `frame-ancestors`), browsers can't be tricked into executing
-mislabeled files (`nosniff`), the browser hardware APIs are switched off entirely
-(`Permissions-Policy`), and the CSP means no script from any foreign domain can run
-— even if a malicious tag somehow got into the HTML.
+What this buys, in plain terms: HTTPS is enforced for a year (`Strict-Transport-Security`),
+the site can never be framed for clickjacking (`X-Frame-Options` + `frame-ancestors`),
+browsers can't be tricked into executing mislabeled files (`nosniff`), the browser
+hardware APIs are switched off entirely (`Permissions-Policy`), and the CSP means no
+script runs unless it's a file on this site, and no inline script or style runs at
+all, even if a malicious tag somehow got into the HTML.
 
-Adjust `script-src` only when a third-party embed genuinely requires it, adding the
-provider's specific domain — never `*`. If the site ends up with no inline JS,
-tighten `script-src` to `'self'` alone.
+Notes on the choices:
+
+- **No `'unsafe-inline'`.** That's why there are no inline `style=""` attributes or
+  inline `<script>` blocks anywhere. An analytics snippet goes in its own file
+  (`/analytics.js`), with the provider's domain added to `script-src` (and
+  `connect-src` if it sends data). Never `*`.
+- **`img-src 'self'`** matches the image rules below (no hotlinking, no data URIs).
+  Add a specific domain only for an embed that needs it, such as a map.
+- **HSTS without `includeSubDomains; preload`.** Preloading is a near-permanent
+  commitment for the *whole domain*: every subdomain, forever, including ones
+  added later for other services. Add it only deliberately, once you know every
+  subdomain will always be HTTPS.
+- **Keep the `Referrer-Policy` as given.** `no-referrer` looks stricter, but under
+  it browsers send `Origin: null` on form posts, which breaks any form endpoint
+  that checks where a submission came from.
 
 ## Favicon
 
@@ -257,8 +314,8 @@ When real photos aren't available yet, use one consistent pattern so they're eas
 swap later:
 
 ```html
-<div class="photo-box" style="aspect-ratio: 4/3;">
-  <div class="photo-placeholder" style="height: 100%; min-height: unset;">
+<div class="photo-box">            <!-- add .wide for 16:9 -->
+  <div class="photo-placeholder">
     <span class="ph-icon" aria-hidden="true">📷</span>
     <span class="ph-label">Photo coming soon</span>
     <span class="ph-caption">Descriptive caption for what goes here</span>
@@ -266,8 +323,57 @@ swap later:
 </div>
 ```
 
+```css
+.photo-box { aspect-ratio: 4 / 3; }
+.photo-box.wide { aspect-ratio: 16 / 9; }
+.photo-box > .photo-placeholder, .photo-box > img { width: 100%; height: 100%; object-fit: cover; }
+```
+
 When the image arrives, replace the inner placeholder div with
 `<img src="images/name.jpg" alt="Descriptive alt text" loading="lazy">`.
+
+`loading="lazy"` is for below-the-fold images **only**. The hero — the first,
+largest above-the-fold image — is the LCP element: never lazy-load it. Give it
+`fetchpriority="high"`, preload it in `<head>`, and set `width`/`height` (or
+`aspect-ratio`) so nothing shifts:
+`<img src="images/hero.jpg" alt="..." fetchpriority="high" width="1200" height="600">`.
+
+## The 404 page — not optional
+
+Cloudflare Pages falls back to `index.html` when no `404.html` exists, so **every
+unknown URL returns `200 OK` with your homepage**. On a migrated site that means
+every stale inbound link the old site left behind becomes a soft 404, and Google
+reads dozens of URLs serving identical content as duplicate content — discovered
+weeks later in Search Console, when the damage is already done.
+
+Build it from the same nav, footer, and classes as every other page, with three
+differences:
+
+```html
+<meta name="robots" content="noindex">
+<!-- NO <link rel="canonical"> — a 404 must not canonicalise to anything -->
+<link rel="stylesheet" href="/style.css">   <!-- root-relative, see below -->
+```
+
+- **Root-relative paths are mandatory here**, unlike other pages. A 404 is served
+  at arbitrary depths — `/old/blog/some-post/` — where a relative `style.css`
+  resolves to `/old/blog/style.css` and 404s, giving the visitor an unstyled page.
+- **No `aria-current`** on any nav link — you're not on a nav page.
+- **Never list it in `sitemap.xml`.**
+- Give it links to every real page, so someone who landed on a dead URL can get
+  where they were going.
+
+## Internal links — root-relative and extensionless
+
+```html
+<a href="/">Home</a>            <!-- not index.html -->
+<a href="/about">About</a>      <!-- not about.html -->
+```
+
+Cloudflare Pages serves `/about` from `about.html` and **308-redirects
+`/about.html` → `/about`**. Extension-ful links make every nav click and every
+crawl pay a needless redirect. The same applies to `<loc>` entries in
+`sitemap.xml` and the paths listed in `llms.txt`.
 
 ## Third-party embeds
 
@@ -283,22 +389,33 @@ Leave clearly commented placeholders rather than fake embed code:
 <div class="calendar-placeholder"><p>Paste embed code here.</p></div>
 ```
 
-Analytics snippets (Google Analytics, Meta Pixel) are plain script tags in `<head>`
-— fine on static hosting, but remember to add their domains to the CSP.
+Analytics snippets (Google Analytics, Meta Pixel) usually arrive as inline script
+tags. Move the snippet into its own file (`/analytics.js`), load it with
+`<script src="/analytics.js" defer></script>`, and add the provider's domains to
+`script-src` and `connect-src`, so the CSP can stay free of `'unsafe-inline'`.
 
 ## Accessibility checklist — run before calling the site done
 
 - [ ] `<html lang="en">` on every page
 - [ ] Skip link is the first element in `<body>`; `<main id="main-content">` exists
 - [ ] `<nav aria-label="Main navigation">`; `aria-current="page"` set per page
+- [ ] Mobile hamburger keyboard-operable — `#nav-toggle` sr-only-but-focusable (NOT `display:none`/`aria-hidden`), `:focus-visible` ring on the burger, collapsed `.nav-links` use `visibility:hidden`
 - [ ] Every `<section>` has `aria-labelledby` pointing to a real ID, or `aria-label`
 - [ ] All images have meaningful `alt` (or `alt=""` if purely decorative)
 - [ ] `loading="lazy"` on below-the-fold images
+- [ ] Hero/LCP image is NOT lazy — has `fetchpriority="high"` and is preloaded in `<head>`
+- [ ] Fonts load non-blocking (`preconnect` + `&display=swap`) or use a system stack
+- [ ] Every image has `width`/`height` or `aspect-ratio` (holds CLS at 0)
 - [ ] All `target="_blank"` links include `rel="noopener noreferrer"`
 - [ ] `.sr-only`, `:focus-visible`, and `prefers-reduced-motion` present in CSS
-- [ ] All text passes contrast (use the two-token brand pattern)
-- [ ] No grids in inline `style=""` attributes
-- [ ] `_headers`, `robots.txt`, `sitemap.xml`, and `favicon.svg` all present
+- [ ] All text passes contrast (use the two-token brand pattern), measured, not eyeballed
+- [ ] Form-field and outlined-button borders pass 3:1 (`--field`), not the soft divider `--border`
+- [ ] If the site follows light/dark preference, both palettes are checked
+- [ ] No inline `style=""` attributes or inline `<script>` blocks anywhere (the CSP has no `'unsafe-inline'`)
+- [ ] `_headers` HSTS has no `preload` unless that was a deliberate, whole-domain decision
+- [ ] `_headers`, `robots.txt`, `sitemap.xml`, `favicon.svg`, and `404.html` all present
+- [ ] `404.html` has `noindex`, NO canonical, root-relative asset paths, and is not in `sitemap.xml`
+- [ ] Internal links are root-relative and extensionless (`/about`, not `about.html`)
 
 ## Hosting and handoff
 
