@@ -1,7 +1,7 @@
 {
   "name": "occamsites",
-  "version": "0.1.0",
-  "description": "Build clean, accessible, static HTML/CSS websites for small businesses — no frameworks, no build steps, hardened with security headers, ready for static hosting.",
+  "version": "0.2.0",
+  "description": "Build, convert and host clean, accessible, static HTML/CSS websites: plain files you own, no frameworks or build step, hardened with security headers, and free to host on Cloudflare Pages.",
   "author": {
     "name": "OccamSites",
     "url": "https://occamsites.com"

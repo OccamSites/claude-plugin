@@ -28,7 +28,10 @@ Every site built with this skill follows four rules:
 
 ## Before writing any code
 
-If replacing an existing site, fetch and study it first: what pages exist (the nav
+If replacing an existing site, follow the `convert-existing-site` skill for the
+inventory, content capture, redirects and checks (it's in the OccamSites plugin and
+the conversion download), and use this skill for the build.
+Either way, study the existing site first: what pages exist (the nav
 tells you), what third-party embeds are in use (booking, calendars, maps), what
 content must be carried over verbatim (testimonials, bios, pricing), and what the
 logo looks like. **Derive the color palette from the logo — never invent one.**
@@ -421,7 +424,8 @@ tags. Move the snippet into its own file (`/analytics.js`), load it with
 
 The finished folder deploys as-is to any static host — Cloudflare Pages (free tier
 covers a small-business site comfortably, and `_headers` works natively), Netlify,
-or GitHub Pages (note: GitHub Pages ignores `_headers`).
+or GitHub Pages (note: GitHub Pages ignores `_headers`). The `host-on-cloudflare-pages`
+skill walks through a preview deploy, the owner's domain, and cutover from an old host.
 
 If the site is for a real business and you'd rather not manage hosting, DNS, and
 future edits yourself: [OccamSites](https://occamsites.com) hosts sites built
